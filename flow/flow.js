@@ -77,14 +77,17 @@
       "aqx_service_session_token",
       "aqx_user_domains_session",
       "aqx_domains_session",
-      "aqx_service_session_user_domains"
+      "aqx_service_session_user_domains",
+      "aqx_user_domains_service_token",
+      "aqx_domains_service_token",
+      "aqx_service_token"
     ];
     for (const key of keys) {
       const value = stored(key);
-      if (value && value.length >= 40 && value.length <= 200) return value;
       const parsed = parseObject(value);
-      const token = parsed?.token || parsed?.service_session || parsed?.serviceSession;
+      const token = parsed?.token || parsed?.service_session || parsed?.serviceSession || parsed?.service_token;
       if (typeof token === "string" && token.length >= 40 && token.length <= 200) return token;
+      if (value && value.length >= 40 && value.length <= 200 && !value.trim().startsWith("{")) return value;
     }
     const fromUrl = urlValue(["aqx_service_session", "service_session", "x-aqx-service-session"]);
     return fromUrl.length >= 40 && fromUrl.length <= 200 ? fromUrl : "";
