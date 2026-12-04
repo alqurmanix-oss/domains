@@ -3,6 +3,7 @@
   const API_URL = "https://ptpdbzinekyhcandcoqq.supabase.co/functions/v1/aqx-user-domains";
   const API_KEY = "sb_publishable_lLQsQCp6vyNOhv-f63Tttw_9MKu1Jxq";
   const IDENTITY_URL = "https://fkiokwwztbyztleeuwks.supabase.co";
+  const IDENTITY_BRIDGE_URL = "https://id.alqurmanix.com/session-bridge.html";
   const IDENTITY_REF = "fkiokwwztbyztleeuwks";
   const KEY = "aqx_user_domains_order_v2";
 
@@ -92,9 +93,55 @@
     const fromUrl = urlValue(["aqx_service_session", "service_session", "x-aqx-service-session"]);
     return fromUrl.length >= 40 && fromUrl.length <= 200 ? fromUrl : "";
   }
+  let centralCredentials = null;
+  function acquireCentralSession() {
+    return new Promise((resolve, reject) => {
+      if (centralCredentials?.accessToken && centralCredentials?.aqxSession) {
+        resolve(centralCredentials);
+        return;
+      }
+      const frame = document.createElement("iframe");
+      frame.title = "AQX central session";
+      frame.setAttribute("aria-hidden", "true");
+      frame.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0";
+      let settled = false;
+      const finish = (error, value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        window.removeEventListener("message", onMessage);
+        frame.remove();
+        if (error) reject(error); else {
+          centralCredentials = value;
+          resolve(value);
+        }
+      };
+      const onMessage = event => {
+        if (event.origin !== "https://id.alqurmanix.com" || event.source !== frame.contentWindow) return;
+        if (event.data?.type !== "AQX_DOMAIN_SESSION_RESPONSE") return;
+        const access = event.data.accessToken;
+        const session = event.data.aqxSession;
+        if (typeof access !== "string" || access.split(".").length !== 3 ||
+            typeof session !== "string" || session.length < 30 || session.length > 200) {
+          finish(Object.assign(new Error("AQX_SESSION_REQUIRED"), { code: "AQX_SESSION_REQUIRED" }));
+          return;
+        }
+        finish(null, { accessToken: access, aqxSession: session });
+      };
+      const timer = setTimeout(() => {
+        finish(Object.assign(new Error("AQX_SESSION_BRIDGE_TIMEOUT"), { code: "AQX_SESSION_BRIDGE_TIMEOUT" }));
+      }, 8000);
+      window.addEventListener("message", onMessage);
+      frame.onload = () => {
+        frame.contentWindow.postMessage({ type: "AQX_DOMAIN_SESSION_REQUEST" }, "https://id.alqurmanix.com");
+      };
+      frame.src = IDENTITY_BRIDGE_URL;
+      document.body.appendChild(frame);
+    });
+  }
   function authHeaders() {
-    const token = accessToken();
-    const session = aqxSession();
+    const token = centralCredentials?.accessToken || accessToken();
+    const session = centralCredentials?.aqxSession || aqxSession();
     const service = serviceSession();
     // The central AQX session is authoritative. A service-session header is
     // forwarded when present, but its absence must not force a fresh login.
@@ -188,7 +235,7 @@
   window.AQXDomainFlow = {
     API_URL, IDENTITY_URL, IDENTITY_REF,
     read, write, clear, money, el, setText, showMessage,
-    accessToken, aqxSession, serviceSession, authHeaders,
+    accessToken, aqxSession, serviceSession, acquireCentralSession, authHeaders,
     request, adminRequest, loginUrl, errorText
   };
 })();
