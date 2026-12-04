@@ -23,7 +23,7 @@
     if (!node) return;
     node.hidden = !message;
     node.textContent = message || "";
-    node.className = "notice " + (kind === "error" ? "error" : kind === "success" ? "success" : "info");
+    node.className = "notice" + (kind === "info" ? " info" : kind === "success" ? " ok" : "");
   }
   function allStores() { return [window.sessionStorage, window.localStorage]; }
   function stored(key) {
