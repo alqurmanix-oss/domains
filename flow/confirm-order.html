@@ -10,7 +10,7 @@
 <div class="summary"><div><span>النطاق المطلوب</span><strong id="confirm-domain" dir="ltr">—</strong></div><div><span>الفئة</span><strong id="confirm-tier">—</strong></div><div><span>المدة</span><strong id="confirm-term">—</strong></div><div class="total"><span>السعر الإجمالي</span><strong id="confirm-price">—</strong></div></div>
 <p id="confirm-state" class="notice info">سيتم فحص توافر النطاق والسعر قبل تأكيد الطلب.</p>
 <div class="actions"><button class="btn gold" id="confirm-submit" type="button">تأكيد الطلب وحجز النطاق</button><a class="btn secondary" href="review.html">العودة للمراجعة</a></div>
-</section><footer class="footer">الحجز لمدة 20 دقيقة. لا يتم خصم أي مبلغ في هذه الصفحة.</footer></main>
+</section><footer class="footer">الحجز لمدة 20 دقيقة.</footer></main>
 <script src="flow.js"></script>
 <script>
 (async function(){
@@ -24,6 +24,8 @@
   d=F.read();
  }
  const btn=F.el("confirm-submit");
+ // Standard domains: pay for two years and receive the third year free.
+ if(d.tier!=="premium"){d=F.write({years:3});}
  if(!d.guest_id){d=F.write({guest_id:crypto.randomUUID()});}
  if(!d.label){
   location.replace("search.html");
@@ -31,7 +33,7 @@
  }
  F.setText("confirm-domain",d.fqdn||d.label);
  F.setText("confirm-tier",d.tier==="premium"?"مميز":"عادي");
- F.setText("confirm-term",(d.years||1)+" سنة");
+ F.setText("confirm-term",d.tier==="premium"?(d.years||1)+" سنة":"3 سنوات (سنتان + سنة هدية 🎁)");
  F.setText("confirm-price",F.money(d.price));
  btn.disabled=true;
  try{
@@ -44,6 +46,7 @@
    foundInInventory:a.found_in_inventory,isFeatured:a.is_featured});
   F.setText("confirm-domain",a.fqdn);
   F.setText("confirm-tier",a.pricing_tier==="premium"?"مميز":"عادي");
+  F.setText("confirm-term",a.pricing_tier==="premium"?a.term_years+" سنة":"3 سنوات (سنتان + سنة هدية 🎁)");
   F.setText("confirm-price",F.money(a.total_price));
   F.showMessage("confirm-state","تم فحص النطاق والسعر. يمكنك الآن تأكيد الطلب.","success");
   btn.disabled=false;
