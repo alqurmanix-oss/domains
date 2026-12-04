@@ -1,7 +1,25 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>تأكيد الطلب | AQX</title><link rel="stylesheet" href="flow.css"></head>
-<body><main class="wrap">
+<html lang="ar" dir="rtl" class="aqx-session-pending">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>تأكيد الطلب | AQX</title><link rel="stylesheet" href="flow.css">
+<style>
+html.aqx-session-pending,html.aqx-session-pending body{overflow:hidden}
+html.aqx-session-pending body>*:not(#aqx-confirm-session-guard){visibility:hidden!important}
+#aqx-confirm-session-guard{display:flex;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;padding:22px;background:linear-gradient(145deg,#fbf8ff,#eef5fc);color:#30264a;font-family:Tahoma,Arial,sans-serif}
+#aqx-confirm-session-guard .guard-card{width:min(420px,100%);padding:26px 22px;border:1px solid #e3d8f1;border-radius:20px;background:#fff;box-shadow:0 18px 55px #38245c18;text-align:center}
+#aqx-confirm-session-guard .guard-spinner{width:23px;height:23px;margin:0 auto 15px;border:3px solid transparent;border-top-color:#6742b3;border-right-color:#4588c9;border-bottom-color:#c99b49;border-left-color:#8a6bc5;border-radius:50%;animation:aqxConfirmSpin .72s linear infinite}
+#aqx-confirm-session-guard p{margin:0;line-height:1.9}
+#aqx-confirm-session-guard a{display:none;margin-top:16px;color:#6742b3;font-weight:800}
+#aqx-confirm-session-guard.failed .guard-spinner{display:none}
+#aqx-confirm-session-guard.failed a{display:inline-block}
+@keyframes aqxConfirmSpin{to{transform:rotate(360deg);filter:hue-rotate(360deg)}}
+</style></head>
+<body>
+<div id="aqx-confirm-session-guard" role="status" aria-live="polite">
+ <div class="guard-card"><div class="guard-spinner" aria-hidden="true"></div>
+ <p id="aqx-confirm-session-message">جارٍ التحقق من جلسة AQX الأمنية…</p>
+ <a id="aqx-confirm-session-login" href="#">تسجيل الدخول والفحص الأمني</a></div>
+</div>
+<main class="wrap">
 <header class="top"><a class="brand" href="pricing.html"><span class="mark">AQX</span><span><strong>نطاقات AQX</strong><small>تأكيد الطلب والحجز</small></span></a><a class="top-link" href="https://id.alqurmanix.com/">هوية AQX</a></header>
 <section class="hero"><span class="eyebrow">بعد تسجيل الدخول والفحص الأمني</span><h1>تأكيد طلب النطاق</h1><p>سيتم التحقق من جلسة AQX والتوافر والسعر مرة أخرى قبل إنشاء الحجز المؤقت.</p></section>
 <section class="panel"><h2>بيانات الطلب</h2>
@@ -11,7 +29,7 @@
 </section><footer class="footer">الحجز لمدة 20 دقيقة. لا يتم خصم أي مبلغ في هذه الصفحة.</footer></main>
 <script src="flow.js"></script>
 <script>
-(function(){
+(async function(){
  const F=window.AQXDomainFlow,params=new URLSearchParams(location.search);
  let d=F.read();
  const source=params.get("source")||"";
@@ -21,48 +39,71 @@
   F.write({label:incomingLabel,years:Number.isInteger(incomingYears)&&incomingYears>=1&&incomingYears<=5?incomingYears:1});
   d=F.read();
  }
+ const guard=document.getElementById("aqx-confirm-session-guard");
+ const guardMessage=document.getElementById("aqx-confirm-session-message");
+ const loginLink=document.getElementById("aqx-confirm-session-login");
  const btn=F.el("confirm-submit");
- if(!d.label){location.replace("search.html");return;}
+ const loginTarget=new URL(location.href);
+ loginTarget.searchParams.set("auth_retry","1");
+ loginLink.href=F.loginUrl(loginTarget.toString());
+ function showSessionFailure(message){
+  guard.classList.add("failed");
+  guardMessage.textContent=message;
+  document.documentElement.classList.remove("aqx-session-pending");
+  document.body.insertBefore(guard,document.body.firstChild);
+ }
+ if(!d.label){
+  location.replace("search.html");
+  return;
+ }
  F.setText("confirm-domain",d.fqdn||d.label);
  F.setText("confirm-tier",d.tier==="premium"?"مميز":"عادي");
  F.setText("confirm-term",(d.years||1)+" سنة");
  F.setText("confirm-price",F.money(d.price));
- const loginTarget=source==="profile"?location.href:"https://domains.alqurmanix.com/flow/confirm-order.html?resume=1";
- F.el("login-again").href=F.loginUrl(loginTarget);
- if(params.get("resume")==="1")
-  F.showMessage("confirm-state","تم الرجوع من مسار الهوية. سيؤكد خادم AQX صلاحية الجلسة عند تنفيذ الطلب.","info");
-
+ F.el("login-again").href=loginLink.href;
  btn.disabled=true;
- (async()=>{
-  try{
-   const check=await F.request("lookup",{label:d.label,term_years:d.years||1});
-   const a=check.availability;
-   if(!a?.available)throw Object.assign(new Error("NOT_AVAILABLE"),{code:a?.reason||"NOT_AVAILABLE"});
-   if(source==="profile"&&a.found_in_inventory===true)
-    throw Object.assign(new Error("ALREADY_TAKEN"),{code:"ALREADY_TAKEN"});
-   F.write({fqdn:a.fqdn,price:a.total_price,unitPrice:a.unit_price,tier:a.pricing_tier,
-    foundInInventory:a.found_in_inventory,isFeatured:a.is_featured});
-   F.setText("confirm-domain",a.fqdn);
-   F.setText("confirm-tier",a.pricing_tier==="premium"?"مميز":"عادي");
-   F.setText("confirm-price",F.money(a.total_price));
-   F.showMessage("confirm-state","تم فحص النطاق والسعر من خادم AQX. يمكنك المتابعة بعد تسجيل الدخول والفحص الأمني.","success");
-   btn.disabled=false;
-  }catch(error){
-   F.showMessage("confirm-state",F.errorText(error.code||"REQUEST_FAILED"),"error");
-   btn.disabled=true;
+ try{
+  await F.request("session_check",{},true);
+  document.documentElement.classList.remove("aqx-session-pending");
+  guard.remove();
+ }catch(error){
+  const sessionErrors=["AQX_SESSION_REQUIRED","AQX_SERVICE_SESSION_INVALID","AQX_SESSION_INVALID_OR_EXPIRED","AQX_ACCOUNT_NOT_ACTIVE","AQX_ACCOUNT_ID_INVALID"];
+  const message=sessionErrors.includes(error.code)
+   ?"جلسة AQX غير صالحة أو غير مكتملة. يلزم تسجيل الدخول واجتياز الفحص الأمني قبل تأكيد النطاق."
+   :"تعذر التحقق من جلسة AQX. أعد تسجيل الدخول والفحص الأمني.";
+  if(params.get("auth_retry")!=="1"){
+   guardMessage.textContent=message;
+   location.replace(loginLink.href);
+   return;
   }
- })();
-
+  showSessionFailure(message);
+  F.showMessage("confirm-state",message,"error");
+  F.el("login-again").textContent="إعادة تسجيل الدخول والفحص الأمني";
+  return;
+ }
+ try{
+  const check=await F.request("lookup",{label:d.label,term_years:d.years||1});
+  const a=check.availability;
+  if(!a?.available)throw Object.assign(new Error("NOT_AVAILABLE"),{code:a?.reason||"NOT_AVAILABLE"});
+  if(source==="profile"&&a.found_in_inventory===true)
+   throw Object.assign(new Error("ALREADY_TAKEN"),{code:"ALREADY_TAKEN"});
+  F.write({fqdn:a.fqdn,price:a.total_price,unitPrice:a.unit_price,tier:a.pricing_tier,
+   foundInInventory:a.found_in_inventory,isFeatured:a.is_featured});
+  F.setText("confirm-domain",a.fqdn);
+  F.setText("confirm-tier",a.pricing_tier==="premium"?"مميز":"عادي");
+  F.setText("confirm-price",F.money(a.total_price));
+  F.showMessage("confirm-state","تم التحقق من جلسة AQX وفحص النطاق والسعر. يمكنك الآن تأكيد الطلب.","success");
+  btn.disabled=false;
+ }catch(error){
+  F.showMessage("confirm-state",F.errorText(error.code||"REQUEST_FAILED"),"error");
+  btn.disabled=true;
+  return;
+ }
  btn.addEventListener("click",async()=>{
   btn.disabled=true;btn.textContent="جارٍ التحقق والحجز…";
   try{
-   const check=await F.request("lookup",{label:d.label,term_years:d.years||1});
-   const a=check.availability;
-   if(!a?.available)throw Object.assign(new Error("NOT_AVAILABLE"),{code:a?.reason||"NOT_AVAILABLE"});
-   if(source==="profile"&&a.found_in_inventory===true)
-    throw Object.assign(new Error("ALREADY_TAKEN"),{code:"ALREADY_TAKEN"});
    const result=await F.request("reserve",{
-    label:d.label,term_years:d.years||1,pricing_tier:a.pricing_tier
+    label:d.label,term_years:d.years||1,pricing_tier:d.tier==="premium"?"premium":"standard"
    },true);
    F.write({order:result.order,order_id:result.order.id,fqdn:result.order.fqdn,
     price:result.order.total_price,tier:result.order.pricing_tier,status:result.order.status,
