@@ -1,1 +1,43 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>تأكيد الطلب | AQX</title><link rel="stylesheet" href="flow.css"></head><body><main class="wrap"><header class="top"><a class="brand" href="pricing.html"><span class="mark">AQX</span><span><strong>نطاقات AQX</strong><small>تأكيد الطلب</small></span></a><a class="top-link" href="https://id.alqurmanix.com/">هوية AQX</a></header><section class="hero"><span class="eyebrow">بعد الفحص الأمني</span><h1>تأكيد طلب النطاق</h1><p>هذه الصفحة هي وجهة العودة بعد تسجيل الدخول واجتياز الفحص الأمني في هوية AQX.</p></section><section class="panel" id="confirm-order"><h2>بيانات الطلب</h2><p class="lead">يجب أن يتحقق الخادم من جلسة AQX وتذكرة التحويل وصلاحية النطاق قبل إنشاء الحجز.</p><div class="summary"><div><span>النطاق المطلوب</span><strong id="confirm-domain">—</strong></div><div><span>حالة العودة</span><strong id="confirm-state">جارٍ التحقق من مسار الهوية</strong></div></div><div class="notice info">لم يتم تنفيذ حجز أو دفع تلقائيًا. زر التأكيد سيُفعّل فقط بعد ربط التحقق الخادمي من جلسة AQX ومحرك النطاقات.</div><div class="actions"><button class="btn gold" id="confirm-submit" type="button" disabled>تأكيد الطلب وحجز النطاق</button><a class="btn secondary" href="review.html">العودة للمراجعة</a></div></section><footer class="footer">لا تعتمد هذه الصفحة على وجود معامل في الرابط وحده لإثبات تسجيل الدخول.</footer></main><script src="flow.js"></script></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>تأكيد الطلب | AQX</title><link rel="stylesheet" href="flow.css"></head>
+<body><main class="wrap">
+<header class="top"><a class="brand" href="pricing.html"><span class="mark">AQX</span><span><strong>نطاقات AQX</strong><small>تأكيد الطلب والحجز</small></span></a><a class="top-link" href="https://id.alqurmanix.com/">هوية AQX</a></header>
+<section class="hero"><span class="eyebrow">بعد تسجيل الدخول والفحص الأمني</span><h1>تأكيد طلب النطاق</h1><p>سيتم التحقق من جلسة AQX والتوافر والسعر مرة أخرى قبل إنشاء الحجز المؤقت.</p></section>
+<section class="panel"><h2>بيانات الطلب</h2>
+<div class="summary"><div><span>النطاق المطلوب</span><strong id="confirm-domain" dir="ltr">—</strong></div><div><span>الفئة</span><strong id="confirm-tier">—</strong></div><div><span>المدة</span><strong id="confirm-term">—</strong></div><div class="total"><span>السعر الإجمالي</span><strong id="confirm-price">—</strong></div></div>
+<p id="confirm-state" class="notice info">تأكيد الطلب يحتاج جلسة AQX صالحة تم تسليمها بعد الفحص الأمني.</p>
+<div class="actions"><button class="btn gold" id="confirm-submit" type="button">تأكيد الطلب وحجز النطاق</button><a class="btn secondary" id="login-again" href="#">إعادة تسجيل الدخول</a><a class="btn secondary" href="review.html">العودة للمراجعة</a></div>
+</section><footer class="footer">الحجز لمدة 20 دقيقة. لا يتم خصم أي مبلغ في هذه الصفحة.</footer></main>
+<script src="flow.js"></script>
+<script>
+(function(){
+ const F=window.AQXDomainFlow,d=F.read(),btn=F.el("confirm-submit");
+ if(!d.label){location.replace("search.html");return;}
+ F.setText("confirm-domain",d.fqdn||d.label);F.setText("confirm-tier",d.tier==="premium"?"مميز":"عادي");
+ F.setText("confirm-term",(d.years||1)+" سنة");F.setText("confirm-price",F.money(d.price));
+ F.el("login-again").href=F.loginUrl("https://domains.alqurmanix.com/flow/confirm-order.html?resume=1");
+ if(new URLSearchParams(location.search).get("resume")==="1")
+   F.showMessage("confirm-state","تم الرجوع من مسار الهوية. سيؤكد خادم AQX صلاحية الجلسة عند تنفيذ الطلب.","info");
+ btn.addEventListener("click",async()=>{
+  btn.disabled=true;btn.textContent="جارٍ التحقق والحجز…";
+  try{
+   const check=await F.request("lookup",{label:d.label,term_years:d.years||1});
+   const a=check.availability;
+   if(!a?.available)throw Object.assign(new Error("NOT_AVAILABLE"),{code:a?.reason||"NOT_AVAILABLE"});
+   const result=await F.request("reserve",{
+    label:d.label,term_years:d.years||1,pricing_tier:a.pricing_tier
+   },true);
+   F.write({order:result.order,order_id:result.order.id,fqdn:result.order.fqdn,
+    price:result.order.total_price,tier:result.order.pricing_tier,status:result.order.status,
+    reservedUntil:result.order.reserved_until});
+   location.href="payment.html";
+  }catch(error){
+   F.showMessage("confirm-state",F.errorText(error.code||"REQUEST_FAILED"),"error");
+   if(["AQX_SESSION_REQUIRED","AQX_SERVICE_SESSION_INVALID","AQX_SESSION_INVALID_OR_EXPIRED"].includes(error.code)){
+    F.el("login-again").textContent="إعادة تسجيل الدخول والفحص الأمني";
+   }
+  }finally{btn.disabled=false;btn.textContent="تأكيد الطلب وحجز النطاق";}
+ });
+})();
+</script></body></html>
