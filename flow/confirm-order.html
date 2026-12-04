@@ -12,19 +12,55 @@
 <script src="flow.js"></script>
 <script>
 (function(){
- const F=window.AQXDomainFlow,d=F.read(),btn=F.el("confirm-submit");
+ const F=window.AQXDomainFlow,params=new URLSearchParams(location.search);
+ let d=F.read();
+ const source=params.get("source")||"";
+ const incomingLabel=String(params.get("label")||"").trim().toLowerCase();
+ const incomingYears=Number(params.get("years")||1);
+ if(source==="profile"&&/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(incomingLabel)){
+  F.write({label:incomingLabel,years:Number.isInteger(incomingYears)&&incomingYears>=1&&incomingYears<=5?incomingYears:1});
+  d=F.read();
+ }
+ const btn=F.el("confirm-submit");
  if(!d.label){location.replace("search.html");return;}
- F.setText("confirm-domain",d.fqdn||d.label);F.setText("confirm-tier",d.tier==="premium"?"مميز":"عادي");
- F.setText("confirm-term",(d.years||1)+" سنة");F.setText("confirm-price",F.money(d.price));
- F.el("login-again").href=F.loginUrl("https://domains.alqurmanix.com/flow/confirm-order.html?resume=1");
- if(new URLSearchParams(location.search).get("resume")==="1")
-   F.showMessage("confirm-state","تم الرجوع من مسار الهوية. سيؤكد خادم AQX صلاحية الجلسة عند تنفيذ الطلب.","info");
+ F.setText("confirm-domain",d.fqdn||d.label);
+ F.setText("confirm-tier",d.tier==="premium"?"مميز":"عادي");
+ F.setText("confirm-term",(d.years||1)+" سنة");
+ F.setText("confirm-price",F.money(d.price));
+ const loginTarget=source==="profile"?location.href:"https://domains.alqurmanix.com/flow/confirm-order.html?resume=1";
+ F.el("login-again").href=F.loginUrl(loginTarget);
+ if(params.get("resume")==="1")
+  F.showMessage("confirm-state","تم الرجوع من مسار الهوية. سيؤكد خادم AQX صلاحية الجلسة عند تنفيذ الطلب.","info");
+
+ btn.disabled=true;
+ (async()=>{
+  try{
+   const check=await F.request("lookup",{label:d.label,term_years:d.years||1});
+   const a=check.availability;
+   if(!a?.available)throw Object.assign(new Error("NOT_AVAILABLE"),{code:a?.reason||"NOT_AVAILABLE"});
+   if(source==="profile"&&a.found_in_inventory===true)
+    throw Object.assign(new Error("ALREADY_TAKEN"),{code:"ALREADY_TAKEN"});
+   F.write({fqdn:a.fqdn,price:a.total_price,unitPrice:a.unit_price,tier:a.pricing_tier,
+    foundInInventory:a.found_in_inventory,isFeatured:a.is_featured});
+   F.setText("confirm-domain",a.fqdn);
+   F.setText("confirm-tier",a.pricing_tier==="premium"?"مميز":"عادي");
+   F.setText("confirm-price",F.money(a.total_price));
+   F.showMessage("confirm-state","تم فحص النطاق والسعر من خادم AQX. يمكنك المتابعة بعد تسجيل الدخول والفحص الأمني.","success");
+   btn.disabled=false;
+  }catch(error){
+   F.showMessage("confirm-state",F.errorText(error.code||"REQUEST_FAILED"),"error");
+   btn.disabled=true;
+  }
+ })();
+
  btn.addEventListener("click",async()=>{
   btn.disabled=true;btn.textContent="جارٍ التحقق والحجز…";
   try{
    const check=await F.request("lookup",{label:d.label,term_years:d.years||1});
    const a=check.availability;
    if(!a?.available)throw Object.assign(new Error("NOT_AVAILABLE"),{code:a?.reason||"NOT_AVAILABLE"});
+   if(source==="profile"&&a.found_in_inventory===true)
+    throw Object.assign(new Error("ALREADY_TAKEN"),{code:"ALREADY_TAKEN"});
    const result=await F.request("reserve",{
     label:d.label,term_years:d.years||1,pricing_tier:a.pricing_tier
    },true);
@@ -37,7 +73,8 @@
    if(["AQX_SESSION_REQUIRED","AQX_SERVICE_SESSION_INVALID","AQX_SESSION_INVALID_OR_EXPIRED"].includes(error.code)){
     F.el("login-again").textContent="إعادة تسجيل الدخول والفحص الأمني";
    }
-  }finally{btn.disabled=false;btn.textContent="تأكيد الطلب وحجز النطاق";}
+   btn.disabled=false;
+  }finally{btn.textContent="تأكيد الطلب وحجز النطاق";}
  });
 })();
 </script></body></html>
