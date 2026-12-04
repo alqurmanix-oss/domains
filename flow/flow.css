@@ -33,3 +33,104 @@
 .term-card-ribbon{position:absolute;left:12px;top:12px;padding:5px 9px;border-radius:99px;background:#f1e4ca;color:#805d2c;font-size:10px;font-weight:900}
 .term-card[aria-pressed="true"] .term-card-action:before{content:"✓ ";font-weight:900}
 @media(max-width:560px){.term-offers{grid-template-columns:1fr}.term-card{min-height:150px}}
+
+
+/* Confirmation term selector — clean, compact commercial choice rows */
+.term-offers{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px;
+  margin:22px 0 10px;
+}
+.term-card{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto;
+  align-items:center;
+  column-gap:18px;
+  row-gap:4px;
+  min-height:0;
+  padding:17px 20px;
+  border:1px solid #e4e8ef;
+  border-radius:13px;
+  background:#fff;
+  color:#1b2b46;
+  text-align:right;
+  box-shadow:none;
+  transform:none;
+  transition:border-color .16s,background .16s;
+}
+.term-card:hover{
+  border-color:#b8c7dc;
+  background:#fcfdff;
+  transform:none;
+  box-shadow:none;
+}
+.term-card.selected{
+  border:1.5px solid #315f9f;
+  background:#f7faff;
+  box-shadow:inset 0 0 0 1px #315f9f;
+}
+.term-card.offer,
+.term-card.offer.selected{
+  border:1px solid #d8c39d;
+  background:#fffdf9;
+  box-shadow:none;
+}
+.term-card.offer.selected{
+  border:1.5px solid #a98245;
+  box-shadow:inset 0 0 0 1px #a98245;
+}
+.term-card-kicker{
+  grid-column:1;
+  grid-row:1;
+  color:#53627a;
+  font-size:13px;
+  font-weight:800;
+}
+.term-card-detail{
+  grid-column:1;
+  grid-row:2;
+  color:#8791a1;
+  font-size:11px;
+}
+.term-card-action{
+  grid-column:1;
+  grid-row:3;
+  margin-top:5px;
+  color:#315f9f;
+  font-size:11px;
+  font-weight:800;
+}
+.term-card.offer .term-card-action{color:#8c6a37}
+.term-card-price{
+  grid-column:2;
+  grid-row:1 / span 3;
+  align-self:center;
+  color:#1a2b49;
+  font:800 27px/1 Arial,Tahoma,sans-serif;
+  white-space:nowrap;
+}
+.term-card-ribbon{
+  position:static;
+  grid-column:1;
+  grid-row:0;
+  justify-self:start;
+  display:inline-flex;
+  width:max-content;
+  margin-bottom:3px;
+  padding:4px 8px;
+  border-radius:5px;
+  background:#f5eddf;
+  color:#876632;
+  font-size:10px;
+  font-weight:800;
+}
+.term-card.offer .term-card-kicker{color:#785d32}
+.term-card[aria-pressed="true"] .term-card-action:before{content:"✓ ";font-weight:900}
+.term-card:disabled{opacity:.72;cursor:wait}
+@media(max-width:560px){
+  .term-offers{grid-template-columns:1fr;gap:9px}
+  .term-card{padding:15px 14px;column-gap:10px}
+  .term-card-price{font-size:24px}
+}
