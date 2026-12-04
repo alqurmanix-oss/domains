@@ -24,6 +24,7 @@
   d=F.read();
  }
  const btn=F.el("confirm-submit");
+ if(!d.guest_id){d=F.write({guest_id:crypto.randomUUID()});}
  if(!d.label){
   location.replace("search.html");
   return;
@@ -56,7 +57,7 @@
   try{
    const result=await F.request("reserve",{
     label:d.label,term_years:d.years||1,pricing_tier:d.tier==="premium"?"premium":"standard"
-   },true);
+   ,guest_id:d.guest_id},false);
    F.write({order:result.order,order_id:result.order.id,fqdn:result.order.fqdn,
     price:result.order.total_price,tier:result.order.pricing_tier,status:result.order.status,
     reservedUntil:result.order.reserved_until});
