@@ -1,1 +1,86 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>البحث عن نطاق | AQX</title><link rel="stylesheet" href="flow.css"></head><body><main class="wrap"><header class="top"><a class="brand" href="pricing.html"><span class="mark">AQX</span><span><strong>نطاقات AQX</strong><small>البحث عن اسم نطاق</small></span></a><a class="top-link" href="pricing.html">الأسعار</a></header><section class="hero"><span class="eyebrow">الخطوة 2</span><h1>ابحث عن اسم النطاق</h1><p>أدخل الاسم كاملًا بالامتداد المطلوب، ثم انتقل إلى فحص التوافر.</p></section><nav class="steps"><span class="step">الأسعار</span><span class="step">نوع الخدمة</span><span class="step active">اختيار النطاق</span><span class="step">فحص التوافر</span><span class="step">مراجعة الطلب</span></nav><section class="panel"><h2>اسم النطاق المطلوب</h2><p class="lead">مثال: example.com — لا تكتب https:// أو مسار صفحة.</p><form id="domain-search"><div class="field"><label for="domain-name">اسم النطاق كاملًا</label><input id="domain-name" dir="ltr" type="text" inputmode="url" maxlength="253" placeholder="example.com" autocomplete="off" required></div><div class="field"><label for="years">مدة التسجيل</label><select id="years"><option value="1">سنة واحدة</option><option value="2">سنتان</option><option value="3">3 سنوات</option><option value="5">5 سنوات</option></select></div><p id="search-error" class="notice" hidden></p><div class="actions"><button class="btn" type="submit">فحص الاسم</button><a class="btn secondary" href="service-type.html">رجوع</a></div></form></section><footer class="footer">البحث لا يحجز النطاق ولا يضمن توافره.</footer></main><script src="flow.js"></script></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>البحث عن نطاق | AQX</title><link rel="stylesheet" href="flow.css"></head>
+<body>
+<main class="wrap">
+  <header class="top"><a class="brand" href="pricing.html"><span class="mark">AQX</span><span><strong>نطاقات AQX</strong><small>البحث عن نطاق فرعي</small></span></a><a class="top-link" href="pricing.html">الأسعار</a></header>
+  <section class="hero"><span class="eyebrow">اختيار النطاق</span><h1>اختر اسمك على AQX</h1><p>ابحث أولًا في قائمة النطاقات الموجودة فعليًا. إذا لم يكن الاسم مسجلًا لدينا، يمكنك تقديم طلب لإنشاء نطاق فرعي جديد.</p></section>
+  <nav class="steps"><span class="step">الأسعار</span><span class="step">نوع الخدمة</span><span class="step active">اختيار النطاق</span><span class="step">فحص التوافر</span><span class="step">التأكيد</span></nav>
+  <section class="panel">
+    <h2>اسم النطاق المطلوب</h2>
+    <p class="lead">اكتب الاسم فقط، أو أدخل العنوان كاملًا. مثال: ahmed</p>
+    <form id="domain-search">
+      <div class="field"><label for="domain-name">اسم النطاق</label><input id="domain-name" dir="ltr" type="text" inputmode="url" maxlength="253" placeholder="ahmed" autocomplete="off" required></div>
+      <div class="notice info" style="margin-top:-4px">سيكون عنوانك: <strong dir="ltr"><span id="preview-label">yourname</span>.<span id="zone-suffix">alqurmanix.com</span></strong></div>
+      <div class="field"><label for="years">مدة التسجيل</label><select id="years"><option value="1">سنة واحدة</option><option value="2">سنتان</option><option value="3">3 سنوات</option><option value="5">5 سنوات</option></select></div>
+      <p id="search-error" class="notice" hidden></p>
+      <div class="actions"><button class="btn" id="search-submit" type="submit">ابحث وافحص الاسم</button><a class="btn secondary" href="service-type.html">رجوع</a></div>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>النطاقات المميزة</h2><p class="lead">لكل اسم مميز سعر سنوي مستقل يظهر قبل تأكيد الطلب.</p>
+    <div id="premium-list" class="grid"><p class="muted">جارٍ تحميل النطاقات المميزة…</p></div>
+  </section>
+  <footer class="footer">الفحص يبحث في سجل نطاقات AQX والطلبات القائمة. لا يتم الحجز قبل تأكيد الطلب وتسجيل الدخول.</footer>
+</main>
+<script src="flow.js"></script>
+<script>
+(function(){
+  const F=window.AQXDomainFlow, input=F.el("domain-name"), form=F.el("domain-search"), list=F.el("premium-list");
+  const normalize=(value,suffix)=>{
+    let v=String(value||"").trim().toLowerCase().replace(/^https?:\/\//,"").split("/")[0];
+    const end="."+String(suffix||"alqurmanix.com").toLowerCase();
+    if(v.endsWith(end)) v=v.slice(0,-end.length);
+    return v.replace(/\.$/,"");
+  };
+  function renderPremium(items){
+    list.replaceChildren();
+    if(!items.length){const p=document.createElement("p");p.className="notice info";p.textContent="سيتم عرض الأسماء العشرة وأسعارها هنا بعد إعدادها من لوحة الإدارة.";list.appendChild(p);return;}
+    items.forEach(item=>{
+      const a=document.createElement("a");a.href="#";a.className="choice";
+      const title=document.createElement("h3");title.textContent=item.display_name||item.label;
+      const domain=document.createElement("p");domain.dir="ltr";domain.textContent=item.fqdn;
+      const price=document.createElement("p");price.className="price";price.textContent=F.money(item.price_per_year)+" ";const small=document.createElement("small");small.textContent="/ سنويًا";price.appendChild(small);
+      const desc=document.createElement("p");desc.textContent=item.description||"نطاق مميز متاح للحجز";
+      a.append(title,domain,price,desc);
+      a.addEventListener("click",async e=>{e.preventDefault();input.value=item.label;await search(item.label,1);});
+      list.appendChild(a);
+    });
+  }
+  async function search(label,years){
+    F.showMessage("search-error","");
+    const btn=F.el("search-submit");if(btn)btn.disabled=true;
+    try{
+      const result=await F.request("lookup",{label,term_years:years});
+      const a=result.availability;
+      if(!a||a.available!==true)throw Object.assign(new Error(a?.reason||"NOT_AVAILABLE"),{code:a?.reason||"NOT_AVAILABLE"});
+      F.write({label:a.label,fqdn:a.fqdn,years:a.term_years,price:a.total_price,unitPrice:a.unit_price,
+        tier:a.pricing_tier,foundInInventory:a.found_in_inventory,isFeatured:a.is_featured,
+        displayName:a.display_name,description:a.description,availability:"available"});
+      location.href="availability.html";
+    }catch(error){F.showMessage("search-error",F.errorText(error.code||"REQUEST_FAILED"),"error");}
+    finally{if(btn)btn.disabled=false;}
+  }
+  input.addEventListener("input",()=>{F.setText("preview-label",normalize(input.value,"alqurmanix.com")||"yourname");});
+  form.addEventListener("submit",e=>{
+    e.preventDefault();
+    const years=Number(F.el("years").value||1);
+    const catalogSuffix=F.read().zoneSuffix||"alqurmanix.com";
+    const label=normalize(input.value,catalogSuffix);
+    if(!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)){
+      F.showMessage("search-error","اكتب اسمًا من حروف إنجليزية صغيرة وأرقام وشرطة داخلية فقط.","error");return;
+    }
+    search(label,years);
+  });
+  (async()=>{
+    try{
+      const catalog=await F.request("catalog");
+      const suffix=catalog.zone?.suffix||"alqurmanix.com";
+      F.setText("zone-suffix",suffix);F.write({zoneSuffix:suffix});
+      F.setText("preview-label","yourname");
+      renderPremium(catalog.premium_domains||[]);
+    }catch{renderPremium([]);F.showMessage("search-error","تعذر تحميل قائمة النطاقات. حاول مرة أخرى.","error");}
+  })();
+})();
+</script>
+</body></html>
