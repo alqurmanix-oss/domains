@@ -1,16 +1,31 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>تم استلام مرجع الدفع | AQX</title><link rel="stylesheet" href="flow.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>حالة الدفع | AQX</title><link rel="stylesheet" href="flow.css"></head>
 <body><main class="wrap">
 <header class="top"><a class="brand" href="pricing.html"><span class="mark">AQX</span><span><strong>نطاقات AQX</strong><small>حالة الطلب</small></span></a></header>
-<section class="hero"><span class="eyebrow">تم استلام الطلب</span><h1>مرجع الدفع قيد المراجعة</h1><p>وصل رقم المعاملة إلى AQX. لم يتم إعلان الدفع مؤكدًا أو تفعيل النطاق بعد.</p></section>
+<section class="hero"><span class="eyebrow" id="success-eyebrow">حالة الطلب</span><h1 id="success-title">تم استلام الطلب</h1><p id="success-message">جارٍ تحميل حالة الطلب.</p></section>
 <section class="panel"><h2>ملخص الطلب</h2>
-<div class="summary"><div><span>النطاق</span><strong id="success-domain" dir="ltr">—</strong></div><div><span>رقم الطلب</span><strong id="success-order">—</strong></div><div><span>مرجع الدفع</span><strong id="success-reference">—</strong></div><div><span>الحالة</span><strong>بانتظار مراجعة الإدارة</strong></div></div>
-<p class="notice info">بعد التحقق من التحويل، ستتلقى الإدارة إشعارًا عبر بوت AQX والبريد الإلكتروني. ستقوم الإدارة بإنشاء النطاق الفرعي يدويًا ثم تأكيد تفعيله من لوحة التحكم.</p>
+<div class="summary"><div><span>النطاق</span><strong id="success-domain" dir="ltr">—</strong></div><div><span>رقم الطلب</span><strong id="success-order">—</strong></div><div><span>رقم معاملة المحفظة</span><strong id="success-reference" dir="ltr">—</strong></div><div><span>الحالة</span><strong id="success-status">—</strong></div></div>
+<p id="success-note" class="notice info">—</p>
 <div class="actions"><a class="btn" href="my-domains.html">إدارة نطاقاتي</a><a class="btn secondary" href="pricing.html">العودة للرئيسية</a></div>
 </section></main>
 <script src="flow.js"></script>
 <script>
-const F=window.AQXDomainFlow,d=F.read();
-F.setText("success-domain",d.fqdn||"—");F.setText("success-order",d.order_id||"—");F.setText("success-reference",d.payment_reference||"—");
+const F=window.AQXDomainFlow,d=F.read(),paid=new URLSearchParams(location.search).get("state")==="paid";
+F.setText("success-domain",d.fqdn||"—");
+F.setText("success-order",d.order_id||"—");
+F.setText("success-reference",d.payment_transaction_id||d.payment_reference||"—");
+if(paid){
+ F.setText("success-eyebrow","تم الدفع بنجاح");
+ F.setText("success-title","تم خصم المبلغ وتأكيد الدفع");
+ F.setText("success-message","وصل تأكيد الدفع من محفظة AQX.");
+ F.setText("success-status","مدفوع");
+ F.setText("success-note","تم تسجيل معاملة الدفع وربطها بطلب النطاق. يمكنك متابعة حالة النطاق من صفحة إدارة نطاقاتك.");
+}else{
+ F.setText("success-eyebrow","تم استلام الطلب");
+ F.setText("success-title","مرجع الدفع قيد المراجعة");
+ F.setText("success-message","وصل رقم المعاملة إلى AQX.");
+ F.setText("success-status","بانتظار المراجعة");
+ F.setText("success-note","لم يتم تأكيد الدفع أو تفعيل النطاق بعد.");
+}
 </script></body></html>
