@@ -1,1 +1,35 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>فحص التوافر | AQX</title><link rel="stylesheet" href="flow.css"></head><body><main class="wrap"><header class="top"><a class="brand" href="pricing.html"><span class="mark">AQX</span><span><strong>نطاقات AQX</strong><small>فحص التوافر</small></span></a><a class="top-link" href="pricing.html">الأسعار</a></header><section class="hero"><span class="eyebrow">الخطوة 3</span><h1>فحص توافر النطاق</h1><p>لن نعرض النطاق كمتاح أو ننشئ حجزًا قبل تأكيد النتيجة من محرك AQX.</p></section><section class="panel"><div class="summary"><div><span>النطاق المطلوب</span><strong id="d-domain">—</strong></div><div><span>الحالة</span><strong>لم يتم تأكيد التوافر بعد</strong></div></div><div class="notice info">واجهة محرك التوافر لم تُربط بهذه الصفحة بعد. لذلك لا يوجد هنا تأكيد وهمي للتوافر، ولا يمكن الانتقال إلى طلب شراء مؤكد قبل توصيل واجهة الفحص.</div><div class="status"><i class="dot"></i><span>الحجز المؤقت لمدة 20 دقيقة لا يبدأ إلا بعد تسجيل الدخول وتأكيد التوافر من الخادم.</span></div><div class="actions"><a class="btn" href="review.html">متابعة للمراجعة الأولية فقط</a><a class="btn secondary" href="search.html">تعديل البحث</a><a class="btn secondary" href="pricing.html">العودة للأسعار</a></div></section><footer class="footer">AQX — فحص التوافر والحجز من جهة الخادم فقط.</footer></main><script src="flow.js"></script></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>فحص التوافر | AQX</title><link rel="stylesheet" href="flow.css"></head>
+<body><main class="wrap">
+<header class="top"><a class="brand" href="pricing.html"><span class="mark">AQX</span><span><strong>نطاقات AQX</strong><small>فحص التوافر</small></span></a><a class="top-link" href="pricing.html">الأسعار</a></header>
+<section class="hero"><span class="eyebrow">الخطوة التالية</span><h1>نتيجة فحص النطاق</h1><p>يعيد محرك AQX فحص الاسم في سجل النطاقات والطلبات القائمة قبل السماح بالمتابعة.</p></section>
+<section class="panel"><h2>نتيجة البحث</h2>
+<div class="summary"><div><span>النطاق</span><strong id="d-domain" dir="ltr">—</strong></div><div><span>نتيجة البحث</span><strong id="availability-state">جارٍ الفحص…</strong></div><div><span>الفئة</span><strong id="availability-tier">—</strong></div><div><span>المدة</span><strong id="availability-term">—</strong></div><div class="total"><span>السعر الإجمالي</span><strong id="availability-price">—</strong></div></div>
+<p id="availability-message" class="notice info">جارٍ إعادة التحقق من الاسم والسعر.</p>
+<div class="actions"><button class="btn" id="continue-review" type="button" disabled>متابعة لمراجعة الطلب</button><a class="btn secondary" href="search.html">تعديل الاسم</a></div>
+</section><footer class="footer">النتيجة لا تنشئ حجزًا. يبدأ الحجز بعد تسجيل الدخول وتأكيد الطلب.</footer></main>
+<script src="flow.js"></script>
+<script>
+(async function(){
+ const F=window.AQXDomainFlow,d=F.read(),btn=F.el("continue-review");
+ if(!d.label){location.replace("search.html");return;}
+ F.setText("d-domain",d.fqdn||d.label);F.setText("availability-term",(d.years||1)+" سنة");
+ try{
+  const r=await F.request("lookup",{label:d.label,term_years:d.years||1}),a=r.availability;
+  if(!a||!a.available){F.setText("availability-state","غير متاح");F.showMessage("availability-message",F.errorText(a?.reason||"NOT_AVAILABLE"),"error");return;}
+  F.write({fqdn:a.fqdn,price:a.total_price,unitPrice:a.unit_price,tier:a.pricing_tier,
+   foundInInventory:a.found_in_inventory,isFeatured:a.is_featured,displayName:a.display_name,description:a.description});
+  F.setText("d-domain",a.fqdn);F.setText("availability-state","متاح للطلب");
+  F.setText("availability-tier",a.pricing_tier==="premium"?"مميز":"عادي");
+  F.setText("availability-price",F.money(a.total_price));
+  F.showMessage("availability-message",a.is_featured
+    ?"تم العثور على الاسم في قائمة النطاقات المميزة، وسعره محسوب حسب سعره الخاص."
+    :a.found_in_inventory
+      ?"تم العثور على الاسم في سجل النطاقات المتاحة لدى AQX."
+      :"الاسم غير موجود في سجل النطاقات الحالية؛ يمكنك تقديم طلب إنشاء نطاق فرعي جديد بالسعر العادي.","success");
+  btn.disabled=false;
+  btn.addEventListener("click",()=>location.href="review.html");
+ }catch(error){F.setText("availability-state","تعذر الفحص");F.showMessage("availability-message",F.errorText(error.code||"REQUEST_FAILED"),"error");}
+})();
+</script></body></html>
