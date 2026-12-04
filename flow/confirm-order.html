@@ -34,7 +34,6 @@
  const btn=F.el("confirm-submit");
  // The customer chooses the original term or the 2+1 offer below.
  if(d.tier!=="premium" && ![1,3].includes(Number(d.years))) d=F.write({years:1});
- if(!d.guest_id){d=F.write({guest_id:crypto.randomUUID()});}
  if(!d.label){
   location.replace("search.html");
   return;
@@ -94,9 +93,13 @@
  btn.addEventListener("click",async()=>{
   btn.disabled=true;btn.textContent="جارٍ تأكيد الطلب…";
   try{
+   // Reuse the already-authenticated central AQX identity session.
+   // The bridge opens from this user click, then the server validates it.
+   await F.acquireCentralSession();
+   await F.request("session_check",{},true);
    const result=await F.request("reserve",{
     label:d.label,term_years:d.years||1,pricing_tier:d.tier==="premium"?"premium":"standard"
-   ,guest_id:d.guest_id},false);
+   },true);
    F.write({order:result.order,order_id:result.order.id,fqdn:result.order.fqdn,
     price:result.order.total_price,tier:result.order.pricing_tier,status:result.order.status,
     reservedUntil:result.order.reserved_until});
