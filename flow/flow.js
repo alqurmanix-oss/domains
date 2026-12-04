@@ -96,16 +96,19 @@
     const token = accessToken();
     const session = aqxSession();
     const service = serviceSession();
-    if (!token || !session || !service) {
+    // The central AQX session is authoritative. A service-session header is
+    // forwarded when present, but its absence must not force a fresh login.
+    if (!token || !session) {
       const error = new Error("AQX_SESSION_REQUIRED");
       error.code = "AQX_SESSION_REQUIRED";
       throw error;
     }
-    return {
+    const headers = {
       Authorization: "Bearer " + token,
-      "x-aqx-session": session,
-      "x-aqx-service-session": service
+      "x-aqx-session": session
     };
+    if (service) headers["x-aqx-service-session"] = service;
+    return headers;
   }
   async function request(action, payload = {}, authenticated = false) {
     const headers = { "Content-Type": "application/json", apikey: API_KEY };
