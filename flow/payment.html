@@ -20,8 +20,12 @@
  F.setText("pay-order",orderId);
  F.setText("pay-term",(d.years||d.order?.term_years||1)+" سنة");
  try{
-  await F.acquireCentralSession();
-  await F.request("session_check",{},true);
+  try {
+   await F.request("session_check",{},true);
+  } catch {
+   await F.acquireCentralSession();
+   await F.request("session_check",{},true);
+  }
   const intent=await F.request("payment_intent",{order_id:orderId},true);
   const amount=Number(intent.intent.amount);
   if(!Number.isFinite(amount)||amount<=0) throw new Error("INVALID_PAYMENT_AMOUNT");
