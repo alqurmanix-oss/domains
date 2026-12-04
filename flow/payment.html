@@ -6,7 +6,7 @@
 <section class="hero"><span class="eyebrow">الدفع</span><h1>إتمام الدفع</h1><p>حوّل قيمة الطلب إلى محفظة التحصيل الرسمية، ثم أرسل رقم المعاملة للمراجعة.</p></section>
 <section class="panel"><h2>تفاصيل المبلغ</h2>
 <div class="summary"><div><span>النطاق</span><strong id="pay-domain" dir="ltr">—</strong></div><div><span>رقم الطلب</span><strong id="pay-order">—</strong></div><div><span>المدة</span><strong id="pay-term">—</strong></div><div class="total"><span>المبلغ المطلوب</span><strong id="pay-amount">—</strong></div></div>
-<div id="wallet-instructions" class="notice info">جارٍ تحميل بيانات محفظة التحصيل…</div>
+<button class="btn gold" id="load-payment" type="button">متابعة بحساب AQX الحالي</button><div id="wallet-instructions" class="notice info">أكد جلسة حساب AQX لعرض فاتورة الطلب.</div>
 <div class="row" style="align-items:end"><div class="field"><label for="wallet-code">محفظة AQX المستقبلة</label><input id="wallet-code" dir="ltr" readonly placeholder="لم يتم إعدادها بعد"></div><button class="btn secondary" id="copy-wallet" type="button" disabled>نسخ الرقم</button></div>
 <p><a id="open-wallet" class="btn secondary" href="https://wallet.alqurmanix.com/" target="_blank" rel="noopener">فتح محفظة AQX</a></p>
 <form id="payment-reference-form">
@@ -20,27 +20,36 @@
 <script>
 (async function(){
  const F=window.AQXDomainFlow,d=F.read(),orderId=d.order_id||d.order?.id;
- const submit=F.el("submit-payment-reference"),codeInput=F.el("wallet-code");
+ const submit=F.el("submit-payment-reference"),codeInput=F.el("wallet-code"),load=F.el("load-payment");
  if(!orderId){location.replace("search.html");return;}
  F.setText("pay-domain",d.fqdn||d.order?.fqdn||"—");F.setText("pay-order",orderId);
  F.setText("pay-term",(d.years||d.order?.term_years||1)+" سنة");
- try{
-  const [intent,catalog]=await Promise.all([
-   F.request("payment_intent",{order_id:orderId,guest_id:d.guest_id},false),
-   F.request("catalog")
-  ]);
-  const amount=Number(intent.intent.amount);
-  F.setText("pay-amount",F.money(amount));F.write({price:amount});
-  const walletCode=catalog.payment_wallet_code||"";
-  if(walletCode){
-   codeInput.value=walletCode;F.el("copy-wallet").disabled=false;submit.disabled=false;
-   F.showMessage("wallet-instructions","حوّل مبلغ "+F.money(amount)+" إلى محفظة AQX الموضحة أدناه، ثم أرسل رقم المعاملة. مهلة الطلب تمتد إلى 24 ساعة بعد إرسال المرجع.","info");
-  }else{
-   F.showMessage("wallet-instructions","محفظة التحصيل لم تُضبط بعد من لوحة الإدارة؛ لا ترسل أي مبلغ قبل ظهور رقم المحفظة الرسمي هنا.","error");
+ submit.disabled=true;
+ load.addEventListener("click",async()=>{
+  load.disabled=true;
+  try{
+   await F.acquireCentralSession();
+   await F.request("session_check",{},true);
+   const [intent,catalog]=await Promise.all([
+    F.request("payment_intent",{order_id:orderId},true),
+    F.request("catalog")
+   ]);
+   const amount=Number(intent.intent.amount);
+   F.setText("pay-amount",F.money(amount));F.write({price:amount});
+   const walletCode=catalog.payment_wallet_code||"";
+   if(walletCode){
+    codeInput.value=walletCode;F.el("copy-wallet").disabled=false;submit.disabled=false;
+    F.showMessage("wallet-instructions","تم التحقق من جلسة حسابك وبيانات الطلب. مبلغ الطلب "+F.money(amount)+".","success");
+   }else{
+    F.showMessage("wallet-instructions","تم التحقق من جلسة حسابك، لكن محفظة التحصيل لم تُضبط بعد.","error");
+   }
+   load.hidden=true;
+  }catch(error){
+   F.showMessage("wallet-instructions",F.errorText(error.code||"REQUEST_FAILED"),"error");
+   load.disabled=false;
   }
- }catch(error){
-  F.showMessage("wallet-instructions",F.errorText(error.code||"REQUEST_FAILED"),"error");
- }
+ });
+
  F.el("copy-wallet").addEventListener("click",async()=>{
   if(!codeInput.value)return;
   try{await navigator.clipboard.writeText(codeInput.value);F.showMessage("wallet-instructions","تم نسخ رقم محفظة التحصيل.","success");}
@@ -50,7 +59,7 @@
   e.preventDefault();submit.disabled=true;
   try{
    const reference=F.el("payment-reference").value.trim();
-   await F.request("submit_payment_reference",{order_id:orderId,reference,guest_id:d.guest_id},false);
+   await F.request("submit_payment_reference",{order_id:orderId,reference},true);
    F.write({payment_reference:reference,payment_review:"submitted"});
    location.href="success.html?state=review";
   }catch(error){F.showMessage("payment-error",F.errorText(error.code||"REQUEST_FAILED"),"error");submit.disabled=false;}
