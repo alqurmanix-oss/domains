@@ -1,30 +1,14 @@
 <!doctype html>
-<html lang="ar" dir="rtl" class="aqx-session-pending">
+<html lang="ar" dir="rtl">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>تأكيد الطلب | AQX</title><link rel="stylesheet" href="flow.css">
-<style>
-html.aqx-session-pending,html.aqx-session-pending body{overflow:hidden}
-html.aqx-session-pending body>*:not(#aqx-confirm-session-guard){visibility:hidden!important}
-#aqx-confirm-session-guard{display:flex;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;padding:22px;background:linear-gradient(145deg,#fbf8ff,#eef5fc);color:#30264a;font-family:Tahoma,Arial,sans-serif}
-#aqx-confirm-session-guard .guard-card{width:min(420px,100%);padding:26px 22px;border:1px solid #e3d8f1;border-radius:20px;background:#fff;box-shadow:0 18px 55px #38245c18;text-align:center}
-#aqx-confirm-session-guard .guard-spinner{width:23px;height:23px;margin:0 auto 15px;border:3px solid transparent;border-top-color:#6742b3;border-right-color:#4588c9;border-bottom-color:#c99b49;border-left-color:#8a6bc5;border-radius:50%;animation:aqxConfirmSpin .72s linear infinite}
-#aqx-confirm-session-guard p{margin:0;line-height:1.9}
-#aqx-confirm-session-guard a{display:none;margin-top:16px;color:#6742b3;font-weight:800}
-#aqx-confirm-session-guard.failed .guard-spinner{display:none}
-#aqx-confirm-session-guard.failed a{display:inline-block}
-@keyframes aqxConfirmSpin{to{transform:rotate(360deg);filter:hue-rotate(360deg)}}
-</style></head>
+</head>
 <body>
-<div id="aqx-confirm-session-guard" role="status" aria-live="polite">
- <div class="guard-card"><div class="guard-spinner" aria-hidden="true"></div>
- <p id="aqx-confirm-session-message">جارٍ التحقق من جلسة AQX الأمنية…</p>
- </div>
-</div>
 <main class="wrap">
 <header class="top"><a class="brand" href="pricing.html"><span class="mark">AQX</span><span><strong>نطاقات AQX</strong><small>تأكيد الطلب والحجز</small></span></a><a class="top-link" href="https://id.alqurmanix.com/">هوية AQX</a></header>
-<section class="hero"><span class="eyebrow">بعد تسجيل الدخول والفحص الأمني</span><h1>تأكيد طلب النطاق</h1><p>سيتم التحقق من جلسة AQX والتوافر والسعر مرة أخرى قبل إنشاء الحجز المؤقت.</p></section>
+<section class="hero"><span class="eyebrow">مراجعة الطلب</span><h1>تأكيد طلب النطاق</h1><p>راجع بيانات النطاق والسعر، ثم أكّد الطلب للمتابعة.</p></section>
 <section class="panel"><h2>بيانات الطلب</h2>
 <div class="summary"><div><span>النطاق المطلوب</span><strong id="confirm-domain" dir="ltr">—</strong></div><div><span>الفئة</span><strong id="confirm-tier">—</strong></div><div><span>المدة</span><strong id="confirm-term">—</strong></div><div class="total"><span>السعر الإجمالي</span><strong id="confirm-price">—</strong></div></div>
-<p id="confirm-state" class="notice info">تأكيد الطلب يحتاج جلسة AQX صالحة تم تسليمها بعد الفحص الأمني.</p>
+<p id="confirm-state" class="notice info">سيتم فحص توافر النطاق والسعر قبل تأكيد الطلب.</p>
 <div class="actions"><button class="btn gold" id="confirm-submit" type="button">تأكيد الطلب وحجز النطاق</button><a class="btn secondary" href="review.html">العودة للمراجعة</a></div>
 </section><footer class="footer">الحجز لمدة 20 دقيقة. لا يتم خصم أي مبلغ في هذه الصفحة.</footer></main>
 <script src="flow.js"></script>
@@ -60,7 +44,7 @@ html.aqx-session-pending body>*:not(#aqx-confirm-session-guard){visibility:hidde
   F.setText("confirm-domain",a.fqdn);
   F.setText("confirm-tier",a.pricing_tier==="premium"?"مميز":"عادي");
   F.setText("confirm-price",F.money(a.total_price));
-  F.showMessage("confirm-state","تم فحص النطاق والسعر. اضغط تأكيد الطلب للمتابعة بجلسة AQX الحالية.","success");
+  F.showMessage("confirm-state","تم فحص النطاق والسعر. يمكنك الآن تأكيد الطلب.","success");
   btn.disabled=false;
  }catch(error){
   F.showMessage("confirm-state",F.errorText(error.code||"REQUEST_FAILED"),"error");
@@ -68,10 +52,8 @@ html.aqx-session-pending body>*:not(#aqx-confirm-session-guard){visibility:hidde
   return;
  }
  btn.addEventListener("click",async()=>{
-  btn.disabled=true;btn.textContent="جارٍ التحقق والحجز…";
+  btn.disabled=true;btn.textContent="جارٍ تأكيد الطلب…";
   try{
-   await F.acquireCentralSession();
-   await F.request("session_check",{},true);
    const result=await F.request("reserve",{
     label:d.label,term_years:d.years||1,pricing_tier:d.tier==="premium"?"premium":"standard"
    },true);
@@ -80,11 +62,7 @@ html.aqx-session-pending body>*:not(#aqx-confirm-session-guard){visibility:hidde
     reservedUntil:result.order.reserved_until});
    location.href="payment.html";
   }catch(error){
-   const handoffErrors=["AQX_SESSION_HANDOFF_BLOCKED","AQX_SESSION_HANDOFF_TIMEOUT","AQX_SESSION_NOT_FOUND","AQX_SESSION_REQUIRED"];
-   const message=handoffErrors.includes(error.code)
-    ?"تعذر استلام جلسة AQX الحالية. اسمح بفتح نافذة AQX المنبثقة ثم أعد الضغط على تأكيد الطلب."
-    :F.errorText(error.code||"REQUEST_FAILED");
-   F.showMessage("confirm-state",message,"error");
+   F.showMessage("confirm-state",F.errorText(error.code||"REQUEST_FAILED"),"error");
    btn.disabled=false;
   }finally{btn.textContent="تأكيد الطلب وحجز النطاق";}
  });
