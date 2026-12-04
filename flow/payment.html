@@ -26,7 +26,7 @@
  F.setText("pay-term",(d.years||d.order?.term_years||1)+" سنة");
  try{
   const [intent,catalog]=await Promise.all([
-   F.request("payment_intent",{order_id:orderId},true),
+   F.request("payment_intent",{order_id:orderId,guest_id:d.guest_id},false),
    F.request("catalog")
   ]);
   const amount=Number(intent.intent.amount);
@@ -50,7 +50,7 @@
   e.preventDefault();submit.disabled=true;
   try{
    const reference=F.el("payment-reference").value.trim();
-   await F.request("submit_payment_reference",{order_id:orderId,reference},true);
+   await F.request("submit_payment_reference",{order_id:orderId,reference,guest_id:d.guest_id},false);
    F.write({payment_reference:reference,payment_review:"submitted"});
    location.href="success.html?state=review";
   }catch(error){F.showMessage("payment-error",F.errorText(error.code||"REQUEST_FAILED"),"error");submit.disabled=false;}
