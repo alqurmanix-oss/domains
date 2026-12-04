@@ -1,1 +1,59 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>الدفع | AQX</title><link rel="stylesheet" href="flow.css"></head><body><main class="wrap"><header class="top"><a class="brand" href="pricing.html"><span class="mark">AQX</span><span><strong>نطاقات AQX</strong><small>الدفع الآمن</small></span></a></header><section class="hero"><span class="eyebrow">الدفع</span><h1>إتمام الدفع</h1><p>تُعرض وسائل الدفع بعد إنشاء طلب موثّق والتحقق من جلسة المستخدم.</p></section><section class="panel"><h2>بوابة الدفع</h2><div class="notice info">لم يتم ربط وسيلة الدفع بمحرك الطلبات بعد. لن يتم عرض رصيد افتراضي أو تنفيذ خصم تجريبي.</div><div class="status"><i class="dot"></i><span>بانتظار تفعيل تكامل الدفع المصرّح به من AQX.</span></div><div class="actions"><a class="btn secondary" href="confirm-order.html">العودة لتأكيد الطلب</a></div></section></main></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>الدفع | AQX</title><link rel="stylesheet" href="flow.css"></head>
+<body><main class="wrap">
+<header class="top"><a class="brand" href="pricing.html"><span class="mark">AQX</span><span><strong>نطاقات AQX</strong><small>الدفع عبر محفظة AQX</small></span></a></header>
+<section class="hero"><span class="eyebrow">الدفع</span><h1>إتمام الدفع</h1><p>حوّل قيمة الطلب إلى محفظة التحصيل الرسمية، ثم أرسل رقم المعاملة للمراجعة.</p></section>
+<section class="panel"><h2>تفاصيل المبلغ</h2>
+<div class="summary"><div><span>النطاق</span><strong id="pay-domain" dir="ltr">—</strong></div><div><span>رقم الطلب</span><strong id="pay-order">—</strong></div><div><span>المدة</span><strong id="pay-term">—</strong></div><div class="total"><span>المبلغ المطلوب</span><strong id="pay-amount">—</strong></div></div>
+<div id="wallet-instructions" class="notice info">جارٍ تحميل بيانات محفظة التحصيل…</div>
+<div class="row" style="align-items:end"><div class="field"><label for="wallet-code">محفظة AQX المستقبلة</label><input id="wallet-code" dir="ltr" readonly placeholder="لم يتم إعدادها بعد"></div><button class="btn secondary" id="copy-wallet" type="button" disabled>نسخ الرقم</button></div>
+<p><a id="open-wallet" class="btn secondary" href="https://wallet.alqurmanix.com/" target="_blank" rel="noopener">فتح محفظة AQX</a></p>
+<form id="payment-reference-form">
+ <div class="field"><label for="payment-reference">رقم معاملة التحويل</label><input id="payment-reference" dir="ltr" type="text" minlength="6" maxlength="120" autocomplete="off" placeholder="Transaction ID" required></div>
+ <p class="muted">بعد التحويل، انسخ رقم المعاملة من سجل محفظتك والصقه هنا. لن يُفعّل النطاق قبل مراجعة الإدارة وتأكيد استلام المبلغ.</p>
+ <p id="payment-error" class="notice" hidden></p>
+ <div class="actions"><button class="btn gold" id="submit-payment-reference" type="submit" disabled>إرسال مرجع الدفع للمراجعة</button><a class="btn secondary" href="confirm-order.html">رجوع</a></div>
+</form>
+</section><footer class="footer">إرسال مرجع التحويل لا يعني تأكيد الدفع. يتم التأكيد بعد مراجعة المعاملة في محفظة AQX.</footer></main>
+<script src="flow.js"></script>
+<script>
+(async function(){
+ const F=window.AQXDomainFlow,d=F.read(),orderId=d.order_id||d.order?.id;
+ const submit=F.el("submit-payment-reference"),codeInput=F.el("wallet-code");
+ if(!orderId){location.replace("search.html");return;}
+ F.setText("pay-domain",d.fqdn||d.order?.fqdn||"—");F.setText("pay-order",orderId);
+ F.setText("pay-term",(d.years||d.order?.term_years||1)+" سنة");
+ try{
+  const [intent,catalog]=await Promise.all([
+   F.request("payment_intent",{order_id:orderId},true),
+   F.request("catalog")
+  ]);
+  const amount=Number(intent.intent.amount);
+  F.setText("pay-amount",F.money(amount));F.write({price:amount});
+  const walletCode=catalog.payment_wallet_code||"";
+  if(walletCode){
+   codeInput.value=walletCode;F.el("copy-wallet").disabled=false;submit.disabled=false;
+   F.showMessage("wallet-instructions","حوّل مبلغ "+F.money(amount)+" إلى محفظة AQX الموضحة أدناه، ثم أرسل رقم المعاملة. مهلة الطلب تمتد إلى 24 ساعة بعد إرسال المرجع.","info");
+  }else{
+   F.showMessage("wallet-instructions","محفظة التحصيل لم تُضبط بعد من لوحة الإدارة؛ لا ترسل أي مبلغ قبل ظهور رقم المحفظة الرسمي هنا.","error");
+  }
+ }catch(error){
+  F.showMessage("wallet-instructions",F.errorText(error.code||"REQUEST_FAILED"),"error");
+ }
+ F.el("copy-wallet").addEventListener("click",async()=>{
+  if(!codeInput.value)return;
+  try{await navigator.clipboard.writeText(codeInput.value);F.showMessage("wallet-instructions","تم نسخ رقم محفظة التحصيل.","success");}
+  catch{codeInput.select();document.execCommand("copy");}
+ });
+ F.el("payment-reference-form").addEventListener("submit",async e=>{
+  e.preventDefault();submit.disabled=true;
+  try{
+   const reference=F.el("payment-reference").value.trim();
+   await F.request("submit_payment_reference",{order_id:orderId,reference},true);
+   F.write({payment_reference:reference,payment_review:"submitted"});
+   location.href="success.html?state=review";
+  }catch(error){F.showMessage("payment-error",F.errorText(error.code||"REQUEST_FAILED"),"error");submit.disabled=false;}
+ });
+})();
+</script></body></html>
