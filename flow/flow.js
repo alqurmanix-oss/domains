@@ -1,6 +1,7 @@
 (function () {
   "use strict";
   const API_URL = "https://ptpdbzinekyhcandcoqq.supabase.co/functions/v1/aqx-user-domains";
+  const API_KEY = "sb_publishable_lLQsQCp6vyNOhv-f63Tttw_9MKu1Jxq";
   const IDENTITY_URL = "https://fkiokwwztbyztleeuwks.supabase.co";
   const IDENTITY_REF = "fkiokwwztbyztleeuwks";
   const KEY = "aqx_user_domains_order_v2";
@@ -104,7 +105,7 @@
     };
   }
   async function request(action, payload = {}, authenticated = false) {
-    const headers = { "Content-Type": "application/json" };
+    const headers = { "Content-Type": "application/json", apikey: API_KEY };
     if (authenticated) Object.assign(headers, authHeaders());
     const response = await fetch(API_URL, {
       method: "POST",
@@ -131,7 +132,7 @@
     }
     const response = await fetch(API_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      headers: { "Content-Type": "application/json", apikey: API_KEY, Authorization: "Bearer " + token },
       body: JSON.stringify({ action, ...payload }),
       cache: "no-store",
       credentials: "omit"
