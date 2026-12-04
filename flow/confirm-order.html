@@ -8,6 +8,14 @@
 <section class="hero"><span class="eyebrow">مراجعة الطلب</span><h1>تأكيد طلب النطاق</h1><p>راجع بيانات النطاق والسعر، ثم أكّد الطلب للمتابعة.</p></section>
 <section class="panel"><h2>بيانات الطلب</h2>
 <div class="summary"><div><span>النطاق المطلوب</span><strong id="confirm-domain" dir="ltr">—</strong></div><div><span>الفئة</span><strong id="confirm-tier">—</strong></div><div><span>المدة</span><strong id="confirm-term">—</strong></div><div class="total"><span>السعر الإجمالي</span><strong id="confirm-price">—</strong></div></div>
+<div id="term-offers" class="term-offers" aria-label="اختر مدة النطاق">
+ <button type="button" class="term-card" data-years="1" aria-pressed="false">
+  <span class="term-card-kicker">السعر الأصلي</span><strong class="term-card-price">$5.00</strong><span class="term-card-detail">سنة واحدة</span><span class="term-card-action">اختيار هذا السعر</span>
+ </button>
+ <button type="button" class="term-card offer" data-years="3" aria-pressed="false">
+  <span class="term-card-ribbon">عرض خاص 🎁</span><span class="term-card-kicker">سنتان + سنة هدية</span><strong class="term-card-price">$10.00</strong><span class="term-card-detail">3 سنوات إجماليًا</span><span class="term-card-action">اختيار العرض</span>
+ </button>
+</div>
 <p id="confirm-state" class="notice info">سيتم فحص توافر النطاق والسعر قبل تأكيد الطلب.</p>
 <div class="actions"><button class="btn gold" id="confirm-submit" type="button">تأكيد الطلب وحجز النطاق</button><a class="btn secondary" href="review.html">العودة للمراجعة</a></div>
 </section><footer class="footer">الحجز لمدة 20 دقيقة.</footer></main>
@@ -24,8 +32,8 @@
   d=F.read();
  }
  const btn=F.el("confirm-submit");
- // Standard domains: pay for two years and receive the third year free.
- if(d.tier!=="premium"){d=F.write({years:3});}
+ // The customer chooses the original term or the 2+1 offer below.
+ if(d.tier!=="premium" && ![1,3].includes(Number(d.years))) d=F.write({years:1});
  if(!d.guest_id){d=F.write({guest_id:crypto.randomUUID()});}
  if(!d.label){
   location.replace("search.html");
@@ -33,8 +41,33 @@
  }
  F.setText("confirm-domain",d.fqdn||d.label);
  F.setText("confirm-tier",d.tier==="premium"?"مميز":"عادي");
- F.setText("confirm-term",d.tier==="premium"?(d.years||1)+" سنة":"3 سنوات (سنتان + سنة هدية 🎁)");
+ F.setText("confirm-term",(d.years||1)+" سنة");
  F.setText("confirm-price",F.money(d.price));
+ const offerBox=F.el("term-offers");
+ if(d.tier==="premium") offerBox.hidden=true;
+ const offerCards=[...offerBox.querySelectorAll("[data-years]")];
+ function markSelected(years){
+  offerCards.forEach(card=>{const selected=Number(card.dataset.years)===Number(years);card.classList.toggle("selected",selected);card.setAttribute("aria-pressed",String(selected));});
+ }
+ markSelected(d.years||1);
+ offerCards.forEach(card=>card.addEventListener("click",async()=>{
+  const years=Number(card.dataset.years);
+  if(years===Number(d.years))return;
+  btn.disabled=true;
+  F.showMessage("confirm-state","جارٍ تحديث السعر حسب اختيارك…","info");
+  try{
+   const result=await F.request("lookup",{label:d.label,term_years:years});
+   const a=result.availability;
+   if(!a?.available)throw Object.assign(new Error("NOT_AVAILABLE"),{code:a?.reason||"NOT_AVAILABLE"});
+   d=F.write({years,price:a.total_price,unitPrice:a.unit_price,fqdn:a.fqdn,tier:a.pricing_tier,
+    foundInInventory:a.found_in_inventory,isFeatured:a.is_featured});
+   F.setText("confirm-term",years===3?"3 سنوات (سنتان + سنة هدية 🎁)":"سنة واحدة");
+   F.setText("confirm-price",F.money(a.total_price));
+   markSelected(years);
+   F.showMessage("confirm-state","تم تحديث اختيارك والسعر. يمكنك تأكيد الطلب.","success");
+   btn.disabled=false;
+  }catch(error){F.showMessage("confirm-state",F.errorText(error.code||"REQUEST_FAILED"),"error");}
+ }));
  btn.disabled=true;
  try{
   const check=await F.request("lookup",{label:d.label,term_years:d.years||1});
@@ -46,7 +79,8 @@
    foundInInventory:a.found_in_inventory,isFeatured:a.is_featured});
   F.setText("confirm-domain",a.fqdn);
   F.setText("confirm-tier",a.pricing_tier==="premium"?"مميز":"عادي");
-  F.setText("confirm-term",a.pricing_tier==="premium"?a.term_years+" سنة":"3 سنوات (سنتان + سنة هدية 🎁)");
+  F.setText("confirm-term",a.pricing_tier==="premium"?a.term_years+" سنة":(a.term_years===3?"3 سنوات (سنتان + سنة هدية 🎁)":"سنة واحدة"));
+  if(a.pricing_tier!=="premium")markSelected(a.term_years);
   F.setText("confirm-price",F.money(a.total_price));
   F.showMessage("confirm-state","تم فحص النطاق والسعر. يمكنك الآن تأكيد الطلب.","success");
   btn.disabled=false;
