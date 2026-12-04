@@ -71,14 +71,12 @@ html.aqx-session-pending body>*:not(#aqx-confirm-session-guard){visibility:hidde
   const message=sessionErrors.includes(error.code)
    ?"جلسة AQX غير صالحة أو غير مكتملة. يلزم تسجيل الدخول واجتياز الفحص الأمني قبل تأكيد النطاق."
    :"تعذر التحقق من جلسة AQX. أعد تسجيل الدخول والفحص الأمني.";
-  if(params.get("auth_retry")!=="1"){
-   guardMessage.textContent=message;
-   location.replace(loginLink.href);
-   return;
-  }
+  // Never eject the visitor or destroy their existing AQX login state.
+  // Keep this page open and let the user retry manually if the central
+  // session handoff is temporarily unavailable.
   showSessionFailure(message);
   F.showMessage("confirm-state",message,"error");
-  F.el("login-again").textContent="إعادة تسجيل الدخول والفحص الأمني";
+  F.el("login-again").textContent="إعادة المحاولة بعد التحقق من الجلسة";
   return;
  }
  try{
