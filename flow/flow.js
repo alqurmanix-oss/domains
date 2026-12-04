@@ -95,48 +95,51 @@
   }
   let centralCredentials = null;
   function acquireCentralSession() {
+    if (centralCredentials?.accessToken && centralCredentials?.aqxSession) {
+      return Promise.resolve(centralCredentials);
+    }
+    // Open the identity origin as a top-level window so browser storage
+    // partitioning cannot hide the already-authenticated AQX session.
+    const popup = window.open(IDENTITY_BRIDGE_URL, "aqxCentralSession", "popup=yes,width=420,height=260");
+    if (!popup) {
+      const error = new Error("AQX_SESSION_HANDOFF_BLOCKED");
+      error.code = "AQX_SESSION_HANDOFF_BLOCKED";
+      return Promise.reject(error);
+    }
     return new Promise((resolve, reject) => {
-      if (centralCredentials?.accessToken && centralCredentials?.aqxSession) {
-        resolve(centralCredentials);
-        return;
-      }
-      const frame = document.createElement("iframe");
-      frame.title = "AQX central session";
-      frame.setAttribute("aria-hidden", "true");
-      frame.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0";
       let settled = false;
       const finish = (error, value) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
         window.removeEventListener("message", onMessage);
-        frame.remove();
-        if (error) reject(error); else {
+        if (error) reject(error);
+        else {
           centralCredentials = value;
           resolve(value);
         }
       };
       const onMessage = event => {
-        if (event.origin !== "https://id.alqurmanix.com" || event.source !== frame.contentWindow) return;
+        if (event.origin !== "https://id.alqurmanix.com" || event.source !== popup) return;
         if (event.data?.type !== "AQX_DOMAIN_SESSION_RESPONSE") return;
         const access = event.data.accessToken;
         const session = event.data.aqxSession;
         if (typeof access !== "string" || access.split(".").length !== 3 ||
             typeof session !== "string" || session.length < 30 || session.length > 200) {
-          finish(Object.assign(new Error("AQX_SESSION_REQUIRED"), { code: "AQX_SESSION_REQUIRED" }));
+          finish(Object.assign(new Error(event.data?.error || "AQX_SESSION_REQUIRED"), {
+            code: event.data?.error || "AQX_SESSION_REQUIRED"
+          }));
           return;
         }
         finish(null, { accessToken: access, aqxSession: session });
       };
       const timer = setTimeout(() => {
-        finish(Object.assign(new Error("AQX_SESSION_BRIDGE_TIMEOUT"), { code: "AQX_SESSION_BRIDGE_TIMEOUT" }));
-      }, 8000);
+        try { if (!popup.closed) popup.close(); } catch {}
+        finish(Object.assign(new Error("AQX_SESSION_HANDOFF_TIMEOUT"), {
+          code: "AQX_SESSION_HANDOFF_TIMEOUT"
+        }));
+      }, 10000);
       window.addEventListener("message", onMessage);
-      frame.onload = () => {
-        frame.contentWindow.postMessage({ type: "AQX_DOMAIN_SESSION_REQUEST" }, "https://id.alqurmanix.com");
-      };
-      frame.src = IDENTITY_BRIDGE_URL;
-      document.body.appendChild(frame);
     });
   }
   function authHeaders() {
