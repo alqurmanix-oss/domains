@@ -17,3 +17,19 @@
 .featured-price-row strong{color:var(--navy)}
 .featured-price-row span{color:var(--blue);font-weight:900;white-space:nowrap}
 .notice.error{border-color:#f0caca;background:#fff4f4;color:#8b3030}
+
+/* Selectable original-price and promotional term cards on confirmation */
+.term-offers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0 8px}
+.term-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-height:178px;padding:20px;border:2px solid #e2e8f2;border-radius:17px;background:linear-gradient(160deg,#fff,#f8faff);color:var(--ink);font:inherit;text-align:right;cursor:pointer;transition:border-color .18s,box-shadow .18s,transform .18s}
+.term-card:hover{border-color:#9bbcf3;transform:translateY(-2px)}
+.term-card.selected{border-color:#236ce1;box-shadow:0 0 0 3px #236ce11a,0 12px 26px #17458b12;background:linear-gradient(160deg,#fff,#f1f6ff)}
+.term-card.offer{border-color:#d8bd89;background:linear-gradient(155deg,#fffdf8,#f8f0df)}
+.term-card.offer.selected{border-color:#b58d50;box-shadow:0 0 0 3px #b58d501f,0 12px 26px #a47b3e16}
+.term-card-kicker{font-size:12px;font-weight:800;color:var(--muted)}
+.term-card-price{font-size:32px;line-height:1.2;color:var(--navy)}
+.term-card-detail{font-size:13px;color:var(--muted)}
+.term-card-action{margin-top:auto;font-size:12px;font-weight:800;color:var(--blue)}
+.term-card.offer .term-card-action{color:#916b32}
+.term-card-ribbon{position:absolute;left:12px;top:12px;padding:5px 9px;border-radius:99px;background:#f1e4ca;color:#805d2c;font-size:10px;font-weight:900}
+.term-card[aria-pressed="true"] .term-card-action:before{content:"✓ ";font-weight:900}
+@media(max-width:560px){.term-offers{grid-template-columns:1fr}.term-card{min-height:150px}}
