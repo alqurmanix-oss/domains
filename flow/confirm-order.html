@@ -87,7 +87,7 @@ html.aqx-session-pending body>*:not(#aqx-confirm-session-guard){visibility:hidde
   if(!a?.available)throw Object.assign(new Error("NOT_AVAILABLE"),{code:a?.reason||"NOT_AVAILABLE"});
   if(source==="profile"&&a.found_in_inventory===true)
    throw Object.assign(new Error("ALREADY_TAKEN"),{code:"ALREADY_TAKEN"});
-  F.write({fqdn:a.fqdn,price:a.total_price,unitPrice:a.unit_price,tier:a.pricing_tier,
+  d=F.write({fqdn:a.fqdn,price:a.total_price,unitPrice:a.unit_price,tier:a.pricing_tier,
    foundInInventory:a.found_in_inventory,isFeatured:a.is_featured});
   F.setText("confirm-domain",a.fqdn);
   F.setText("confirm-tier",a.pricing_tier==="premium"?"مميز":"عادي");
