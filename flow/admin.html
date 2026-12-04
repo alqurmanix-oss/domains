@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101d3b">
+<title>إدارة نطاقات AQX</title><link rel="stylesheet" href="flow.css">
+<style>
+.admin-wrap{max-width:1180px;margin:auto;padding:24px 18px 60px}
+.admin-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.admin-head h1{margin:0;font-size:clamp(24px,4vw,36px)}
+.admin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 26px}
+.admin-stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.admin-stat span{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}
+.admin-stat strong{font-size:25px;color:var(--navy)}
+.admin-section{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin:18px 0}
+.admin-section h2{margin:0 0 6px;font-size:19px}
+.admin-section>p{color:var(--muted);font-size:13px;margin:0 0 16px;line-height:1.8}
+.slot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.slot-card{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fbfcff}
+.slot-card h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.slot-card .field{margin:9px 0}
+.slot-card input,.slot-card textarea,.admin-section input{width:100%;box-sizing:border-box}
+.slot-card textarea{min-height:58px;resize:vertical}
+.slot-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.admin-table-wrap{overflow-x:auto}
+.admin-table{width:100%;border-collapse:collapse;min-width:780px;font-size:13px}
+.admin-table th,.admin-table td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+.admin-table th{color:var(--muted);font-weight:700;background:#f7f9fc}
+.admin-table td strong{color:var(--navy)}
+.admin-actions{display:flex;gap:7px;flex-wrap:wrap}
+.admin-actions .btn{padding:8px 11px;font-size:12px}
+.status-pill{display:inline-flex;padding:5px 9px;border-radius:30px;background:#eef2f8;color:#475569;font-size:11px;white-space:nowrap}
+.status-pill.paid{background:#e7f7ef;color:#137447}.status-pill.active{background:#eaf1ff;color:#2856a6}.status-pill.pending{background:#fff5df;color:#875b00}
+.admin-form-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
+.admin-form-row .field{margin:0}
+.admin-login{max-width:560px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px;text-align:center}
+.admin-login p{color:var(--muted);line-height:1.9}
+.admin-hint{background:#fff9e9;border:1px solid #f0dfb0;color:#775800;border-radius:12px;padding:12px;font-size:12px;line-height:1.8;margin:12px 0}
+@media(max-width:760px){.admin-grid{grid-template-columns:1fr 1fr}.slot-grid{grid-template-columns:1fr}.admin-form-row{grid-template-columns:1fr}.admin-section{padding:15px}}
+</style>
+</head>
+<body>
+<main class="admin-wrap">
+  <header class="admin-head">
+    <a class="brand" href="pricing.html"><span class="mark">AQX</span><span><strong>إدارة نطاقات AQX</strong><small>لوحة الإدارة والتفعيل اليدوي</small></span></a>
+    <div class="admin-actions"><button class="btn secondary" id="refresh" type="button">تحديث البيانات</button><a class="btn secondary" href="pricing.html">عرض الخدمة</a></div>
+  </header>
+
+  <section id="login-panel" class="admin-login" hidden>
+    <span class="eyebrow">دخول الإدارة</span><h1>يلزم تسجيل الدخول</h1>
+    <p>افتح حساب AQX ثم ارجع إلى لوحة نطاقات المستخدمين. لن تظهر بيانات الطلبات إلا للحسابات المصرح لها إداريًا.</p>
+    <a class="btn" id="admin-login-link" href="#">تسجيل الدخول عبر AQX Identity</a>
+    <p id="login-error" class="notice" hidden></p>
+  </section>
+
+  <div id="admin-app" hidden>
+    <div class="admin-head"><div><span class="eyebrow">لوحة التحكم</span><h1>إدارة النطاقات والطلبات</h1></div><span class="status-pill active">اتصال الإدارة</span></div>
+    <div class="admin-grid">
+      <div class="admin-stat"><span>طلبات تنتظر تأكيد الدفع</span><strong id="stat-payment">0</strong></div>
+      <div class="admin-stat"><span>طلبات مدفوعة تنتظر التفعيل</span><strong id="stat-activation">0</strong></div>
+      <div class="admin-stat"><span>نطاقات مفعّلة</span><strong id="stat-active">0</strong></div>
+    </div>
+
+    <section class="admin-section">
+      <h2>النطاقات المميزة — 10 خانات</h2>
+      <p>أدخل اسم كل نطاق وسعره السنوي بالدولار. لا يظهر الاسم للعملاء إلا عند تفعيل الخانة.</p>
+      <div id="premium-slots" class="slot-grid"><p class="muted">جارٍ تحميل الخانات…</p></div>
+    </section>
+
+    <section class="admin-section">
+      <h2>إضافة نطاق موجود فعليًا</h2>
+      <p>أضف هنا أي نطاق فرعي أنشأته مسبقًا حتى يدخل في جدول البحث العام ويظهر كتوافر حقيقي داخل AQX.</p>
+      <form id="existing-domain-form" class="admin-form-row">
+        <div class="field"><label for="existing-label">اسم النطاق</label><input id="existing-label" dir="ltr" placeholder="portfolio" required></div>
+        <div class="field"><label for="existing-title">اسم العرض (اختياري)</label><input id="existing-title" placeholder="Portfolio"></div>
+        <div class="field"><label for="existing-description">الوصف (اختياري)</label><input id="existing-description" placeholder="وصف مختصر"></div>
+        <div><button class="btn" type="submit">إضافة إلى جدول النطاقات</button></div>
+      </form>
+    </section>
+
+    <section class="admin-section">
+      <h2>محفظة تحصيل AQX</h2>
+      <p>ضع رمز محفظة AQX الرسمية التي يستقبل عليها العملاء قيمة الطلب. لن تظهر تعليمات الدفع للعميل قبل ضبط هذا الرمز.</p>
+      <form id="wallet-code-form" class="admin-form-row">
+        <div class="field"><label for="wallet-code-setting">رمز محفظة التحصيل</label><input id="wallet-code-setting" dir="ltr" placeholder="AQXW-XXXXXXXXXXXXXXXX" maxlength="21"></div>
+        <div><button class="btn" type="submit">حفظ رمز المحفظة</button></div>
+      </form>
+      <p id="admin-wallet-status" class="notice" hidden></p>
+    </section>
+
+    <section class="admin-section">
+      <h2>طلبات العملاء</h2>
+      <p>راجع مرجع التحويل في سجل محفظة AQX أولًا. بعد تأكيد الدفع، أنشئ النطاق الفرعي يدويًا ثم استخدم زر التفعيل.</p>
+      <div class="admin-hint">تنبيه تشغيلي: زر «تأكيد استلام الدفع» يسجل اعتمادك الإداري للدفع. لا تضغطه قبل مطابقة رقم المعاملة والمبلغ في محفظة AQX.</div>
+      <div id="orders-state" class="notice info">جارٍ تحميل الطلبات…</div>
+      <div class="admin-table-wrap"><table class="admin-table">
+        <thead><tr><th>النطاق</th><th>العميل</th><th>المبلغ</th><th>المرجع</th><th>الحالة</th><th>الإشعارات</th><th>الإجراءات</th></tr></thead>
+        <tbody id="orders-body"></tbody>
+      </table></div>
+    </section>
+  </div>
+</main>
+<script src="flow.js"></script>
+<script>
+(function(){
+ const F=window.AQXDomainFlow;
+ const $=id=>F.el(id);
+ let adminToken="";
+ function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;}
+ function statusLabel(s){return ({reserved:"بانتظار تأكيد الدفع",paid:"مدفوع — ينتظر التفعيل",provisioning:"جارٍ التفعيل",active:"مفعّل",expired:"منتهي",failed:"متعذر",inactive:"غير نشط",available:"متاح",draft:"غير منشور",sold:"مباع"}[s]||s||"—");}
+ function statusClass(s){return s==="paid"?"paid":s==="active"?"active":s==="reserved"?"pending":"";}
+ function showLogin(message){
+   $("login-panel").hidden=false;$("admin-app").hidden=true;
+   $("admin-login-link").href=F.loginUrl("https://domains.alqurmanix.com/flow/admin.html");
+   if(message){$("login-error").hidden=false;$("login-error").textContent=message;}
+ }
+ async function call(action,payload={}){return F.adminRequest(action,payload,adminToken);}
+ function renderSlots(slots){
+   const box=$("premium-slots");box.replaceChildren();
+   (slots||[]).forEach(slot=>{
+     const card=node("article","slot-card");
+     const h=node("h3","", "الخانة المميزة رقم "+slot.slot_no);
+     const pill=node("span","status-pill",statusLabel(slot.status));h.appendChild(pill);card.appendChild(h);
+     const labelField=node("div","field"),label=node("label","", "اسم النطاق");label.htmlFor="slot-label-"+slot.slot_no;
+     const input=node("input");input.id=label.htmlFor;input.dir="ltr";input.placeholder="brand";input.value=slot.label||"";input.maxLength=63;labelField.append(label,input);card.appendChild(labelField);
+     const titleField=node("div","field"),title=node("label","", "اسم العرض");title.htmlFor="slot-title-"+slot.slot_no;
+     const titleInput=node("input");titleInput.id=title.htmlFor;titleInput.value=slot.display_name||"";titleInput.maxLength=80;titleField.append(title,titleInput);card.appendChild(titleField);
+     const priceField=node("div","field"),priceLabel=node("label","", "السعر السنوي بالدولار");priceLabel.htmlFor="slot-price-"+slot.slot_no;
+     const price=node("input");price.id=priceLabel.htmlFor;price.type="number";price.min="0.01";price.step="0.01";price.value=slot.price_per_year??"";priceField.append(priceLabel,price);card.appendChild(priceField);
+     const descField=node("div","field"),descLabel=node("label","", "وصف مختصر");descLabel.htmlFor="slot-desc-"+slot.slot_no;
+     const desc=node("textarea");desc.id=descLabel.htmlFor;desc.value=slot.description||"";desc.maxLength=500;descField.append(descLabel,desc);card.appendChild(descField);
+     const bottom=node("div","slot-bottom"),activeWrap=node("label");const active=node("input");active.type="checkbox";active.checked=slot.status==="available";active.style.width="auto";activeWrap.append(active,document.createTextNode(" نشر الاسم للعملاء"));
+     const save=node("button","btn","حفظ الخانة");save.type="button";
+     save.addEventListener("click",async()=>{
+       save.disabled=true;save.textContent="جارٍ الحفظ…";
+       try{
+         await call("admin_save_premium_slot",{slot_no:slot.slot_no,label:input.value.trim(),display_name:titleInput.value.trim(),
+           price_per_year:price.value===""?null:Number(price.value),description:desc.value,is_active:active.checked});
+         await loadAll();$("orders-state").textContent="تم حفظ الخانة المميزة.";
+       }catch(e){alert(F.errorText(e.code||"REQUEST_FAILED"));}
+       finally{save.disabled=false;save.textContent="حفظ الخانة";}
+     });
+     bottom.append(activeWrap,save);card.appendChild(bottom);box.appendChild(card);
+   });
+ }
+ function renderOrders(orders){
+   const body=$("orders-body");body.replaceChildren();
+   const payment=(orders||[]).filter(o=>o.status==="reserved"&&String(o.payment_reference||"").startsWith("MANUAL_SUBMITTED:")).length;
+   const activation=(orders||[]).filter(o=>o.status==="paid"||o.status==="provisioning").length;
+   const active=(orders||[]).filter(o=>o.status==="active").length;
+   F.setText("stat-payment",payment);F.setText("stat-activation",activation);F.setText("stat-active",active);
+   if(!orders||!orders.length){const tr=node("tr"),td=node("td","muted","لا توجد طلبات مسجلة حتى الآن.");td.colSpan=7;tr.appendChild(td);body.appendChild(tr);return;}
+   orders.forEach(order=>{
+     const tr=node("tr");
+     const domain=node("td");const strong=node("strong", "",order.fqdn);strong.dir="ltr";domain.appendChild(strong);domain.appendChild(node("div","muted",(order.term_years||1)+" سنة · "+(order.pricing_tier==="premium"?"مميز":"عادي")));
+     const buyer=node("td","",order.account_email||order.account_id||"—");
+     const amount=node("td","",F.money(order.total_price)+" "+(order.currency||"USD"));
+     const refText=String(order.payment_reference||"").replace(/^MANUAL_SUBMITTED:/,"").replace(/^MANUAL:/,"").replace(/^AQX-WALLET:/,"");
+     const ref=node("td","",refText||"—");ref.dir="ltr";
+     const state=node("td");state.appendChild(node("span","status-pill "+statusClass(order.status),statusLabel(order.status)));
+     const notification=node("td");
+     if(order.notification){notification.textContent=order.notification.status==="sent"?"بوت + بريد: تم الإرسال":
+       "بوت: "+(order.notification.telegram_sent?"تم":"بانتظار")+" / بريد: "+(order.notification.email_sent?"تم":"بانتظار");}
+     else notification.textContent=order.status==="paid"?"بانتظار الإشعار":"—";
+     const actions=node("td");const actionBox=node("div","admin-actions");
+     if(order.status==="reserved"&&String(order.payment_reference||"").startsWith("MANUAL_SUBMITTED:")){
+       const confirmPay=node("button","btn","تأكيد استلام الدفع");confirmPay.type="button";
+       confirmPay.addEventListener("click",async()=>{
+         if(!confirm("هل راجعت سجل محفظة AQX وتأكدت من وصول المبلغ ومطابقة رقم المعاملة؟"))return;
+         confirmPay.disabled=true;
+         try{await call("admin_confirm_payment",{order_id:order.id,reference:refText});await loadAll();alert("تم اعتماد الدفع وإرسال إشعار الإدارة.");}
+         catch(e){alert(F.errorText(e.code||"REQUEST_FAILED"));}
+         finally{confirmPay.disabled=false;}
+       });actionBox.appendChild(confirmPay);
+     }
+     if(order.status==="paid"||order.status==="provisioning"){
+       const activate=node("button","btn gold","تم تفعيل النطاق");activate.type="button";
+       activate.addEventListener("click",async()=>{
+         if(!confirm("تأكد أنك أنشأت النطاق الفرعي فعليًا في DNS/الاستضافة. هل تريد تسجيله كمفعّل؟"))return;
+         const target=prompt("سجل CNAME أو عنوان التوجيه (اختياري):","")||"";
+         const notes=prompt("ملاحظات الإدارة (اختياري):","")||"";
+         activate.disabled=true;
+         try{await call("admin_activate",{order_id:order.id,dns_target:target,admin_notes:notes});await loadAll();alert("تم تسجيل تفعيل النطاق.");}
+         catch(e){alert(F.errorText(e.code||"REQUEST_FAILED"));}
+         finally{activate.disabled=false;}
+       });actionBox.appendChild(activate);
+     }
+     if(order.notification&&order.notification.status!=="sent"&&(order.status==="paid"||order.status==="active")){
+       const retry=node("button","btn secondary","إعادة الإشعار");retry.type="button";
+       retry.addEventListener("click",async()=>{retry.disabled=true;try{await call("admin_retry_alert",{order_id:order.id});await loadAll();}catch(e){alert(F.errorText(e.code||"REQUEST_FAILED"));}finally{retry.disabled=false;}});
+       actionBox.appendChild(retry);
+     }
+     if(!actionBox.childNodes.length)actionBox.textContent="—";
+     actions.appendChild(actionBox);tr.append(domain,buyer,amount,ref,state,notification,actions);body.appendChild(tr);
+   });
+ }
+ async function loadAll(){
+   $("orders-state").hidden=false;$("orders-state").textContent="جارٍ تحديث بيانات الإدارة…";
+   const [inventory,orders]=await Promise.all([call("admin_inventory_list"),call("admin_orders_list")]);
+   renderSlots(inventory.data?.slots||[]);
+   renderOrders(orders.data?.orders||[]);
+   $("wallet-code-setting").value=inventory.data?.payment_wallet_code||"";
+   $("orders-state").textContent="تم تحديث البيانات.";
+ }
+ $("refresh").addEventListener("click",async()=>{try{await loadAll();}catch(e){$("orders-state").textContent=F.errorText(e.code||"REQUEST_FAILED");}});
+ $("existing-domain-form").addEventListener("submit",async e=>{
+   e.preventDefault();const btn=e.submitter;btn.disabled=true;
+   try{await call("admin_add_existing",{label:$("existing-label").value.trim(),display_name:$("existing-title").value.trim(),description:$("existing-description").value.trim()});
+     e.target.reset();await loadAll();alert("تمت إضافة النطاق إلى جدول البحث.");}
+   catch(error){alert(F.errorText(error.code||"REQUEST_FAILED"));}
+   finally{btn.disabled=false;}
+ });
+ $("wallet-code-form").addEventListener("submit",async e=>{
+   e.preventDefault();const btn=e.submitter;btn.disabled=true;
+   try{const result=await call("admin_save_payment_wallet_code",{wallet_code:$("wallet-code-setting").value.trim()});
+     $("admin-wallet-status").hidden=false;$("admin-wallet-status").textContent=result.data?.payment_wallet_code?"تم حفظ محفظة التحصيل.":"تم مسح رمز محفظة التحصيل.";
+   }catch(error){$("admin-wallet-status").hidden=false;$("admin-wallet-status").textContent=F.errorText(error.code||"REQUEST_FAILED");}
+   finally{btn.disabled=false;}
+ });
+ async function init(){
+   adminToken=F.accessToken();
+   if(!adminToken){showLogin();return;}
+   try{
+     await call("admin_inventory_list");
+     $("login-panel").hidden=true;$("admin-app").hidden=false;
+     await loadAll();
+   }catch(error){
+     if(error.code==="ADMIN_NOT_AUTHORIZED"){showLogin("هذا الحساب غير مدرج ضمن صلاحيات إدارة AQX.");return;}
+     showLogin(F.errorText(error.code||"REQUEST_FAILED"));
+   }
+ }
+ init();
+})();
+</script>
+</body></html>
