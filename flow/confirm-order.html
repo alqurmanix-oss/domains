@@ -50,6 +50,7 @@
   offerCards.forEach(card=>{const selected=Number(card.dataset.years)===Number(years);card.classList.toggle("selected",selected);card.setAttribute("aria-pressed",String(selected));});
  }
  markSelected(d.years||1);
+ offerCards.forEach(card=>{card.disabled=true;});
  offerCards.forEach(card=>card.addEventListener("click",async()=>{
   const years=Number(card.dataset.years);
   if(years===Number(d.years))return;
@@ -83,6 +84,7 @@
   if(a.pricing_tier!=="premium")markSelected(a.term_years);
   F.setText("confirm-price",F.money(a.total_price));
   F.showMessage("confirm-state","تم فحص النطاق والسعر. يمكنك الآن تأكيد الطلب.","success");
+  offerCards.forEach(card=>{card.disabled=false;});
   btn.disabled=false;
  }catch(error){
   F.showMessage("confirm-state",F.errorText(error.code||"REQUEST_FAILED"),"error");
